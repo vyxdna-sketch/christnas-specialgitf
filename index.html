@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Хөөрхөн бяцхан охин минь - Шинэ жилийн мэнд!</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 22%, #11214a 0%, #050a18 55%, #02040a 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    /* Сантагийн мэндчилгээ (Зөвхөн бичгээр гарна) */
+    #santaBanner {
+      position: fixed;
+      top: 9%;
+      left: 50%;
+      transform: translate(-50%, -15px) scale(0.9);
+      background: rgba(12, 19, 38, 0.92);
+      backdrop-filter: blur(12px);
+      border: 2px solid #ffd700;
+      color: #ffffff;
+      padding: 14px 24px;
+      border-radius: 28px;
+      font-size: clamp(17px, 4.6vw, 25px);
+      font-weight: 800;
+      text-align: center;
+      line-height: 1.35;
+      text-shadow: 0 0 12px #ffd700, 0 0 24px #ff2a32;
+      box-shadow: 0 12px 38px rgba(255, 215, 0, 0.38);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      max-width: 90vw;
+      z-index: 20;
+    }
+    #santaBanner.show {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+
+    /* Бэлэг онгойх үед гарч ирэх цонх */
+    #giftModal {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 4, 12, 0.82);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+      z-index: 30;
+    }
+    #giftModal.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .gift-card {
+      position: relative;
+      background: linear-gradient(145deg, #162242 0%, #0a1022 100%);
+      border: 2px solid #ffd700;
+      border-radius: 24px;
+      padding: 26px 20px 22px;
+      max-width: 390px;
+      width: 100%;
+      max-height: 88dvh;
+      overflow-y: auto;
+      text-align: center;
+      color: #fff;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.9), 0 0 35px rgba(255, 215, 0, 0.25);
+      transform: scale(0.86);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #giftModal.open .gift-card {
+      transform: scale(1);
+    }
+
+    .corner-sticker-tl {
+      position: absolute;
+      top: 10px;
+      left: 14px;
+      font-size: 26px;
+      transform: rotate(-15deg);
+    }
+    .corner-sticker-tr {
+      position: absolute;
+      top: 10px;
+      right: 14px;
+      font-size: 26px;
+      transform: rotate(15deg);
+    }
+
+    .gift-emoji {
+      font-size: 52px;
+      margin-bottom: 10px;
+      display: block;
+      filter: drop-shadow(0 0 14px rgba(255, 215, 0, 0.55));
+    }
+    .gift-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffd700;
+      margin-bottom: 12px;
+    }
+    .gift-text {
+      font-size: 15px;
+      line-height: 1.6;
+      color: #f1f5f9;
+      margin-bottom: 18px;
+    }
+
+    /* 2-р бэлэг: Зургийн цомог */
+    .photo-gallery {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .photo-frame {
+      position: relative;
+      background: #ffffff;
+      padding: 8px 8px 26px;
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+      color: #1e293b;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .photo-frame img {
+      width: 100%;
+      max-height: 300px;
+      object-fit: cover;
+      border-radius: 8px;
+      display: block;
+      background: #e2e8f0;
+    }
+    .photo-sticker {
+      position: absolute;
+      bottom: 4px;
+      right: 10px;
+      font-size: 19px;
+    }
+
+    /* 3-р бэлэг: Эрхийн бичиг (Voucher) */
+    .voucher-box {
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border: 3px dashed #d97706;
+      border-radius: 18px;
+      padding: 20px 16px;
+      margin: 10px 0 20px;
+      color: #451a03;
+      position: relative;
+      box-shadow: inset 0 0 18px rgba(245, 158, 11, 0.25);
+    }
+    .voucher-header {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: #b45309;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .voucher-main {
+      font-size: 18px;
+      font-weight: 900;
+      color: #991b1b;
+      line-height: 1.45;
+      margin-bottom: 10px;
+    }
+    .voucher-footer {
+      font-size: 12px;
+      font-weight: 600;
+      color: #78350f;
+      border-top: 1px solid rgba(180, 83, 9, 0.25);
+      padding-top: 8px;
+    }
+
+    .close-btn {
+      background: linear-gradient(135deg, #ffd700 0%, #ffaa00 100%);
+      color: #090d16;
+      border: none;
+      padding: 11px 30px;
+      border-radius: 25px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .close-btn:active {
+      transform: scale(0.95);
+    }
+
+    .hint {
+      position: fixed;
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      width: 100%;
+      text-align: center;
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 13px;
+      font-weight: 600;
+      pointer-events: none;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="santaBanner">🎅✨ Хөөрхөн бяцхан охин минь,<br>Шинэ жилийн мэнд! ✨🎄</div>
+  <div class="hint">🎁 Модны доорх стикертэй 3 бэлэг дээр дарж онгойлгоорой!</div>
+
+  <div id="giftModal" onclick="closeGiftModal()">
+    <div class="gift-card" onclick="event.stopPropagation()" id="modalContent"></div>
+  </div>
+
+  <canvas id="sceneCanvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById('sceneCanvas');
+    const ctx = canvas.getContext('2d');
+    const santaBanner = document.getElementById('santaBanner');
+    const giftModal = document.getElementById('giftModal');
+    const modalContent = document.getElementById('modalContent');
+
+    // Таны өгсөн 3 зургийн шууд холбоос
+    const EMBEDDED_PHOTOS = [
+      {
+        src:"https://i.ibb.co/SXWf6XbL/958203306-2370607503762140-7597972799017890422-n.jpg",
+        caption: "Selfie spot дээрх хөөрхөн мөч ✨",
+        sticker: "🎄"
+      },
+      {
+        src: "https://i.ibb.co/1ttCY06Y/958203264-997157339919921-3775261206653810225-n.jpg",
+        caption: "Зүлгэн дээрх бид хоёрын сүүдэр ☀️",
+        sticker: "🎁"
+      },
+      {
+        src: "https://i.ibb.co/pvVC0SZ9/957926149-2182955455679671-801422198589321952-n.jpg",
+        caption: "かわいい ひめ💖",
+        sticker: "⭐"
+      }
+    ];
+
+    let W, H, dpr;
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // 1. Тэнгэрийн одод ба Цас
+    const stars = Array.from({ length: 150 }, () => ({
+      x: Math.random(),
+      y: Math.random() * 0.58,
+      r: Math.random() * 1.5 + 0.4,
+      phase: Math.random() * Math.PI * 2
+    }));
+
+    const snowflakes = Array.from({ length: 135 }, () => ({
+      x: Math.random() * 1200,
+      y: Math.random() * 1000,
+      r: Math.random() * 2.4 + 1.0,
+      speedY: Math.random() * 1.05 + 0.45,
+      phase: Math.random() * Math.PI * 2
+    }));
+
+    // 2. Санта Клаус (1 л удаа нисэж өнгөрөхдөө зөвхөн бичгээр мэндчилнэ)
+    let santaProgress = 0;
+    let santaFinished = false;
+    let santaGreeted = false;
+    const magicDust = [];
+
+    function triggerSantaGreeting() {
+      santaBanner.classList.add('show');
+      setTimeout(() => santaBanner.classList.remove('show'), 5200);
+    }
+
+    // 3. Тус бүр өөр Шинэ жилийн стикертэй 3 бэлэг
+    const gifts = [
+      {
+        id: 0,
+        offsetX: -84,
+        offsetY: 16,
+        w: 58,
+        h: 50,
+        boxColor: '#d91e2a',
+        lidColor: '#ff2e3b',
+        ribbonColor: '#ffd700',
+        sticker: '🎅',
+        opened: false,
+        lidOpenAnim: 0,
+        renderModal: () => `
+          <span class="corner-sticker-tl">🎄</span>
+          <span class="corner-sticker-tr">🎅</span>
+          <span class="gift-emoji">✨🥂✨</span>
+          <div class="gift-title">Шинэ жилийн мэнд хүргэе!</div>
+          <div class="gift-text">
+            Хөөрхөн бяцхан охин минь, улиран одож буй хуучин оноо амжилт бүтээл, инээд хөөрөөр үдэж, айлчлан ирж буй Шинэ оноо аз жаргал, гэрэл гэгээгээр дүүрэн угтаарай! <br><br>
+            Чиний минь нүдэнд үргэлж баяр баясал гялалзаж, санасан бүх гэгээн хүсэл мөрөөдөл чинь биелэх болтугай. Шинэ оны мэнд! ❤️❄️
+          </div>
+          <button class="close-btn" onclick="closeGiftModal()">Баярлалаа ✨</button>
+        `
+      },
+      {
+        id: 1,
+        offsetX: 0,
+        offsetY: 26,
+        w: 66,
+        h: 56,
+        boxColor: '#1565c0',
+        lidColor: '#1e88e5',
+        ribbonColor: '#ffffff',
+        sticker: '🦌',
+        opened: false,
+        lidOpenAnim: 0,
+        renderModal: () => {
+          const frames = EMBEDDED_PHOTOS.map(item => `
+            <div class="photo-frame">
+              <img src="${item.src}" alt="${item.caption}" />
+              <span>${item.caption}</span>
+              <span class="photo-sticker">${item.sticker}</span>
+            </div>
+          `).join('');
+
+          return `
+            <span class="corner-sticker-tl">❄️</span>
+            <span class="corner-sticker-tr">🦌</span>
+            <div class="gift-title">Бидний нандин дурсамж 📸</div>
+            <div class="photo-gallery">
+              ${frames}
+            </div>
+            <button class="close-btn" onclick="closeGiftModal()">Хаах ✨</button>
+          `;
+        }
+      },
+      {
+        id: 2,
+        offsetX: 84,
+        offsetY: 16,
+        w: 58,
+        h: 50,
+        boxColor: '#6a1b9a',
+        lidColor: '#8e24aa',
+        ribbonColor: '#00e5ff',
+        sticker: '⛄',
+        opened: false,
+        lidOpenAnim: 0,
+        renderModal: () => `
+          <span class="corner-sticker-tl">🔔</span>
+          <span class="corner-sticker-tr">⛄</span>
+          <span class="gift-emoji">🎟️</span>
+          <div class="gift-title">Тусгай Эрхийн Бичиг</div>
+          <div class="voucher-box">
+            <div class="voucher-header">★ VIP GIFT VOUCHER ★</div>
+            <div class="voucher-main">
+              “Та Цэгийгээр хүссэн 1 зүйлээ хийлгэх эрхтэй боллоо!”
+            </div>
+            <div class="voucher-footer">
+              Хүчинтэй хугацаа: Хязгааргүй ✨ | Олгосон: Цэгий
+            </div>
+          </div>
+          <button class="close-btn" onclick="closeGiftModal()">Эрхээ авах 👑</button>
+        `
+      }
+    ];
+
+    function closeGiftModal() {
+      giftModal.classList.remove('open');
+    }
+
+    function handleTap(clientX, clientY) {
+      if (giftModal.classList.contains('open')) return;
+
+      const baseX = W * 0.5;
+      const baseY = H * 0.76;
+      const scale = Math.min(1.18, Math.max(0.76, W / 410));
+
+      for (let i = gifts.length - 1; i >= 0; i--) {
+        const g = gifts[i];
+        const gx = baseX + g.offsetX * scale;
+        const gy = baseY + g.offsetY * scale;
+        const gw = g.w * scale;
+        const gh = g.h * scale;
+
+        if (
+          clientX >= gx - gw * 0.68 &&
+          clientX <= gx + gw * 0.68 &&
+          clientY >= gy - gh * 0.85 &&
+          clientY <= gy + gh * 0.65
+        ) {
+          g.opened = true;
+          modalContent.innerHTML = g.renderModal();
+          setTimeout(() => {
+            giftModal.classList.add('open');
+          }, 260);
+          break;
+        }
+      }
+    }
+
+    canvas.addEventListener('click', (e) => handleTap(e.clientX, e.clientY));
+    canvas.addEventListener('touchstart', (e) => {
+      const t = e.touches[0];
+      handleTap(t.clientX, t.clientY);
+    }, { passive: true });
+
+    // 4. Бүтэн Сар зурах
+    function drawMoon(cx, cy, r) {
+      ctx.save();
+      const glow = ctx.createRadialGradient(cx, cy, r * 0.5, cx, cy, r * 2.6);
+      glow.addColorStop(0, 'rgba(255, 248, 215, 0.92)');
+      glow.addColorStop(0.42, 'rgba(255, 232, 145, 0.25)');
+      glow.addColorStop(1, 'rgba(255, 232, 145, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 2.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      const moonGrad = ctx.createRadialGradient(cx - r * 0.25, cy - r * 0.25, r * 0.1, cx, cy, r);
+      moonGrad.addColorStop(0, '#fffdf0');
+      moonGrad.addColorStop(0.8, '#f7e6a1');
+      moonGrad.addColorStop(1, '#dec570');
+      ctx.fillStyle = moonGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(195, 168, 90, 0.28)';
+      const craters = [
+        [-0.3, -0.2, 0.18],
+        [0.25, -0.32, 0.12],
+        [0.15, 0.28, 0.22],
+        [-0.35, 0.3, 0.11],
+        [0.42, 0.05, 0.14]
+      ];
+      craters.forEach(([dx, dy, cr]) => {
+        ctx.beginPath();
+        ctx.arc(cx + dx * r, cy + dy * r, cr * r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+    }
+
+    // 5. Өндөр нарийвчлалтай Санта ба 4 Цаа буга
+    function drawUltraDetailedSanta(cx, cy, scale, t) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(scale, scale);
+
+      const trailGrad = ctx.createLinearGradient(-190, 0, -50, 0);
+      trailGrad.addColorStop(0, 'rgba(255, 215, 0, 0)');
+      trailGrad.addColorStop(0.5, 'rgba(255, 230, 120, 0.25)');
+      trailGrad.addColorStop(1, 'rgba(255, 215, 0, 0.65)');
+      ctx.strokeStyle = trailGrad;
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-190, 10);
+      ctx.quadraticCurveTo(-120, 4, -50, 8);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ffd700';
+      ctx.shadowColor = 'rgba(255, 215, 0, 0.6)';
+      ctx.shadowBlur = 8;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(-72, 16);
+      ctx.lineTo(2, 16);
+      ctx.bezierCurveTo(16, 16, 18, 2, 10, -2);
+      ctx.moveTo(-54, 8);
+      ctx.lineTo(-56, 16);
+      ctx.moveTo(-22, 8);
+      ctx.lineTo(-22, 16);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      const sleighGrad = ctx.createLinearGradient(-68, -22, -10, 10);
+      sleighGrad.addColorStop(0, '#8e0000');
+      sleighGrad.addColorStop(0.5, '#d50000');
+      sleighGrad.addColorStop(1, '#ff5252');
+      ctx.fillStyle = sleighGrad;
+      ctx.beginPath();
+      ctx.moveTo(-68, -24);
+      ctx.quadraticCurveTo(-55, -14, -42, -14);
+      ctx.lineTo(-14, -14);
+      ctx.quadraticCurveTo(-2, -14, 0, -2);
+      ctx.lineTo(-6, 9);
+      ctx.lineTo(-62, 9);
+      ctx.quadraticCurveTo(-72, 2, -68, -24);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = '#ffdf4d';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#6d4c41';
+      ctx.beginPath();
+      ctx.arc(-50, -18, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffd700';
+      ctx.fillRect(-46, -24, 9, 9);
+      ctx.fillStyle = '#00e5ff';
+      ctx.fillRect(-56, -22, 8, 8);
+
+      const coatGrad = ctx.createRadialGradient(-28, -20, 2, -26, -18, 15);
+      coatGrad.addColorStop(0, '#ff3d3d');
+      coatGrad.addColorStop(1, '#b71c1c');
+      ctx.fillStyle = coatGrad;
+      ctx.beginPath();
+      ctx.ellipse(-27, -18, 12, 13, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#111111';
+      ctx.fillRect(-38, -17, 22, 4);
+      ctx.strokeStyle = '#ffd700';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-26, -17.5, 5, 5);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(-26, -28, 9, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#d32f2f';
+      ctx.lineWidth = 5.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-24, -23);
+      ctx.lineTo(-10, -18);
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-10, -18, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffdbac';
+      ctx.beginPath();
+      ctx.arc(-25, -34, 7.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(-22, -35, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ff6b6b';
+      ctx.beginPath();
+      ctx.arc(-19, -33.5, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-21, -30, 6.2, 0.1, Math.PI * 0.95);
+      ctx.arc(-25, -28, 5.5, 0, Math.PI);
+      ctx.fill();
+
+      ctx.fillStyle = '#d50000';
+      ctx.beginPath();
+      ctx.moveTo(-32, -37);
+      ctx.lineTo(-18, -37);
+      ctx.quadraticCurveTo(-26, -48, -38, -45);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(-33, -39, 16, 4, 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(-39, -45, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255, 223, 100, 0.9)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-10, -18);
+      ctx.quadraticCurveTo(45, -10, 128, -14);
+      ctx.stroke();
+
+      for (let r = 0; r < 4; r++) {
+        const rx = 20 + r * 32;
+        const gallop = Math.sin(t * 11 + r * 1.2);
+        const ry = -6 + gallop * 3.8;
+
+        ctx.save();
+        ctx.translate(rx, ry);
+
+        ctx.strokeStyle = '#4e342e';
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(4, 2);
+        ctx.lineTo(-1 + gallop * 5, 8);
+        ctx.lineTo(-4 + gallop * 7, 14);
+        ctx.moveTo(18, 2);
+        ctx.lineTo(23 - gallop * 5, 7);
+        ctx.lineTo(27 - gallop * 7, 13);
+        ctx.stroke();
+
+        const deerGrad = ctx.createLinearGradient(0, -10, 0, 6);
+        deerGrad.addColorStop(0, '#8d6e63');
+        deerGrad.addColorStop(1, '#5d4037');
+        ctx.fillStyle = deerGrad;
+        ctx.beginPath();
+        ctx.roundRect(0, -9, 22, 12, 6);
+        ctx.fill();
+
+        ctx.fillStyle = '#d7ccc8';
+        ctx.beginPath();
+        ctx.arc(-1, -6, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#795548';
+        ctx.beginPath();
+        ctx.moveTo(16, -6);
+        ctx.lineTo(22, -15);
+        ctx.lineTo(26, -12);
+        ctx.lineTo(21, -2);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.ellipse(24, -14, 6.5, 4.5, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#ff1744';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(17, -8);
+        ctx.lineTo(22, -5);
+        ctx.stroke();
+        ctx.fillStyle = '#ffd700';
+        ctx.beginPath();
+        ctx.arc(21, -4, 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#111';
+        ctx.beginPath();
+        ctx.arc(25, -15, 1.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#efeebe';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(21, -18);
+        ctx.lineTo(17, -28);
+        ctx.moveTo(19, -23);
+        ctx.lineTo(23, -26);
+        ctx.moveTo(18, -25);
+        ctx.lineTo(14, -26);
+        ctx.stroke();
+
+        if (r === 3) {
+          ctx.fillStyle = '#ff1744';
+          ctx.shadowColor = '#ff1744';
+          ctx.shadowBlur = 15;
+          ctx.beginPath();
+          ctx.arc(30.5, -13.5, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // 6. Өндөр чанартай Гацуур мод зурах
+    function drawHighDetailTree(cx, baseY, scale, t) {
+      ctx.save();
+      ctx.translate(cx, baseY);
+      ctx.scale(scale, scale);
+
+      const shadowGrad = ctx.createRadialGradient(0, 8, 10, 0, 8, 145);
+      shadowGrad.addColorStop(0, 'rgba(0, 10, 30, 0.52)');
+      shadowGrad.addColorStop(1, 'rgba(0, 10, 30, 0)');
+      ctx.fillStyle = shadowGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, 8, 145, 36, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const trunkGrad = ctx.createLinearGradient(-16, 0, 16, 0);
+      trunkGrad.addColorStop(0, '#3e2210');
+      trunkGrad.addColorStop(0.5, '#6b3e1f');
+      trunkGrad.addColorStop(1, '#2d180a');
+      ctx.fillStyle = trunkGrad;
+      ctx.fillRect(-16, -38, 32, 42);
+
+      const tiers = [
+        { y: -32, w: 132, h: 78 },
+        { y: -78, w: 112, h: 72 },
+        { y: -120, w: 92, h: 66 },
+        { y: -158, w: 72, h: 58 },
+        { y: -192, w: 52, h: 50 },
+        { y: -222, w: 34, h: 42 }
+      ];
+
+      tiers.forEach((tier, idx) => {
+        const leafGrad = ctx.createLinearGradient(-tier.w, tier.y, tier.w, tier.y - tier.h);
+        leafGrad.addColorStop(0, '#073b1c');
+        leafGrad.addColorStop(0.45, '#0f6b34');
+        leafGrad.addColorStop(1, '#198c46');
+
+        ctx.fillStyle = leafGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, tier.y - tier.h);
+
+        const scallops = 7 - Math.floor(idx / 2);
+        for (let s = 0; s <= scallops; s++) {
+          const sx = tier.w - (s / scallops) * (tier.w * 2);
+          const sy = tier.y + (s % 2 === 0 ? 5 : -3);
+          ctx.lineTo(sx, sy);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(235, 248, 255, 0.78)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let s = 0; s <= scallops; s++) {
+          const sx = tier.w - (s / scallops) * (tier.w * 2);
+          const sy = tier.y + (s % 2 === 0 ? 5 : -3);
+          if (s === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+      });
+
+      ctx.strokeStyle = 'rgba(255, 215, 0, 0.58)';
+      ctx.lineWidth = 2.2;
+      for (let g = 0; g < 4; g++) {
+        const gy = -52 - g * 44;
+        const gw = 108 - g * 22;
+        ctx.beginPath();
+        ctx.moveTo(-gw, gy);
+        ctx.quadraticCurveTo(0, gy + 22, gw, gy - 8);
+        ctx.stroke();
+      }
+
+      const ornaments = [
+        [-65, -48, '#ff2438'], [55, -44, '#ffd700'], [-15, -56, '#00d4ff'],
+        [-52, -92, '#ff66cc'], [42, -88, '#ff2438'], [8, -98, '#ffd700'],
+        [-38, -132, '#00e5ff'], [32, -128, '#ff9100'], [-4, -140, '#ff2438'],
+        [-24, -168, '#ffd700'], [20, -165, '#ff66cc'], [0, -198, '#00e5ff']
+      ];
+
+      ornaments.forEach(([ox, oy, col]) => {
+        ctx.save();
+        ctx.fillStyle = col;
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 9;
+        ctx.beginPath();
+        ctx.arc(ox, oy, 6.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+        ctx.beginPath();
+        ctx.arc(ox - 2.2, oy - 2.2, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      for (let l = 0; l < 28; l++) {
+        const ratio = l / 28;
+        const ly = -38 - ratio * 205;
+        const lx = Math.sin(l * 2.1) * (1 - ratio * 0.85) * 95;
+        const pulse = 0.5 + 0.5 * Math.sin(t * 5 + l);
+
+        ctx.save();
+        ctx.fillStyle = l % 2 === 0 ? '#fff59d' : '#ff5252';
+        ctx.shadowColor = l % 2 === 0 ? '#ffd700' : '#ff1744';
+        ctx.shadowBlur = 10 * pulse;
+        ctx.beginPath();
+        ctx.arc(lx, ly, 2.5 + pulse * 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      const starY = -270;
+      ctx.save();
+      ctx.translate(0, starY);
+      const starPulse = 1 + Math.sin(t * 3) * 0.08;
+      ctx.scale(starPulse, starPulse);
+
+      ctx.fillStyle = '#ffd700';
+      ctx.shadowColor = '#ffd700';
+      ctx.shadowBlur = 24;
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const rad = i % 2 === 0 ? 19 : 8;
+        const angle = (i * Math.PI) / 5 - Math.PI / 2;
+        ctx.lineTo(Math.cos(angle) * rad, Math.sin(angle) * rad);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    // 7. Шинэ жилийн өөр өөр стикертэй 3 Бэлэг зурах
+    function drawInteractiveGifts(baseX, baseY, scale, t) {
+      gifts.forEach((g) => {
+        if (g.opened && g.lidOpenAnim < 1) {
+          g.lidOpenAnim = Math.min(1, g.lidOpenAnim + 0.06);
+        }
+
+        const gx = baseX + g.offsetX * scale;
+        const gy = baseY + g.offsetY * scale;
+        const gw = g.w * scale;
+        const gh = g.h * scale;
+
+        ctx.save();
+        ctx.translate(gx, gy);
+
+        if (g.lidOpenAnim > 0) {
+          const glowR = gw * 1.3 * g.lidOpenAnim;
+          const innerGlow = ctx.createRadialGradient(0, -gh * 0.6, 2, 0, -gh * 0.6, glowR);
+          innerGlow.addColorStop(0, 'rgba(255, 235, 120, 0.95)');
+          innerGlow.addColorStop(0.6, 'rgba(255, 190, 40, 0.35)');
+          innerGlow.addColorStop(1, 'rgba(255, 190, 40, 0)');
+          ctx.fillStyle = innerGlow;
+          ctx.beginPath();
+          ctx.arc(0, -gh * 0.6, glowR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = g.boxColor;
+        ctx.shadowColor = 'rgba(0,0,0,0.6)';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.roundRect(-gw / 2, -gh / 2, gw, gh, 6);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = g.ribbonColor;
+        ctx.fillRect(-gw * 0.11, -gh / 2, gw * 0.22, gh);
+
+        // Стикер
+        ctx.save();
+        ctx.translate(gw * 0.23, gh * 0.14);
+        ctx.rotate(0.15);
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = 'rgba(0,0,0,0.35)';
+        ctx.shadowBlur = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, 11 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        ctx.font = `${Math.round(15 * scale)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(g.sticker, 0, 1);
+        ctx.restore();
+
+        // Хайрцагны таг
+        ctx.save();
+        const liftY = -gh / 2 - g.lidOpenAnim * (gh * 0.55);
+        const tiltAngle = g.lidOpenAnim * (g.id === 0 ? -0.35 : g.id === 2 ? 0.35 : -0.25);
+        ctx.translate(0, liftY);
+        ctx.rotate(tiltAngle);
+
+        const lidW = gw * 1.08;
+        const lidH = gh * 0.26;
+        ctx.fillStyle = g.lidColor;
+        ctx.beginPath();
+        ctx.roundRect(-lidW / 2, -lidH / 2, lidW, lidH, 4);
+        ctx.fill();
+
+        ctx.fillStyle = g.ribbonColor;
+        ctx.fillRect(-lidW * 0.11, -lidH / 2, lidW * 0.22, lidH);
+
+        ctx.beginPath();
+        ctx.ellipse(-7 * scale, -lidH * 0.7, 7 * scale, 4 * scale, -0.3, 0, Math.PI * 2);
+        ctx.ellipse(7 * scale, -lidH * 0.7, 7 * scale, 4 * scale, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        if (!g.opened) {
+          const pulse = 0.65 + 0.35 * Math.sin(t * 4 + g.id);
+          ctx.fillStyle = `rgba(255, 255, 255, ${pulse})`;
+          ctx.font = `bold ${Math.round(11 * scale)}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText('Нээх', 0, -gh * 0.78);
+        }
+
+        ctx.restore();
+      });
+    }
+
+    // 8. Үндсэн зурах давталт
+    let time = 0;
+    function animate() {
+      time += 0.02;
+      ctx.clearRect(0, 0, W, H);
+
+      const scale = Math.min(1.18, Math.max(0.76, W / 410));
+      const treeX = W * 0.5;
+      const treeBaseY = H * 0.73;
+
+      stars.forEach((s) => {
+        const a = 0.35 + 0.65 * Math.abs(Math.sin(time * 1.4 + s.phase));
+        ctx.fillStyle = `rgba(255, 255, 255, ${a})`;
+        ctx.beginPath();
+        ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      const moonX = W * 0.5;
+      const moonY = H * 0.19;
+      const moonR = Math.min(W, H) * 0.095;
+      drawMoon(moonX, moonY, moonR);
+
+      if (!santaFinished) {
+        santaProgress += 0.0023;
+        const sx = -180 + santaProgress * (W + 380);
+        const sy = moonY + Math.sin(time * 2.5) * 8;
+
+        if (Math.random() < 0.78) {
+          magicDust.push({
+            x: sx - 55 * scale,
+            y: sy + 8 * scale + (Math.random() - 0.5) * 14,
+            vx: -0.6 - Math.random() * 0.8,
+            vy: (Math.random() - 0.5) * 0.8,
+            size: Math.random() * 2.5 + 1.2,
+            life: 1
+          });
+        }
+
+        drawUltraDetailedSanta(sx, sy, scale * 0.98, time);
+
+        if (Math.abs(sx - moonX) < 38 && !santaGreeted) {
+          santaGreeted = true;
+          triggerSantaGreeting();
+        }
+
+        if (santaProgress >= 1) {
+          santaFinished = true;
+        }
+      }
+
+      for (let i = magicDust.length - 1; i >= 0; i--) {
+        const d = magicDust[i];
+        d.x += d.vx;
+        d.y += d.vy;
+        d.life -= 0.018;
+        if (d.life <= 0) {
+          magicDust.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = d.life;
+        ctx.fillStyle = '#ffd700';
+        ctx.shadowColor = '#ffd700';
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      const snowHillGrad = ctx.createLinearGradient(0, treeBaseY - 25, 0, H);
+      snowHillGrad.addColorStop(0, '#cfe4fa');
+      snowHillGrad.addColorStop(0.35, '#eaf4ff');
+      snowHillGrad.addColorStop(1, '#b8d4f2');
+      ctx.fillStyle = snowHillGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, treeBaseY + 5);
+      ctx.quadraticCurveTo(W * 0.5, treeBaseY - 35, W, treeBaseY + 5);
+      ctx.lineTo(W, H);
+      ctx.lineTo(0, H);
+      ctx.closePath();
+      ctx.fill();
+
+      drawHighDetailTree(treeX, treeBaseY, scale, time);
+      drawInteractiveGifts(treeX, treeBaseY + 22 * scale, scale, time);
+
+      snowflakes.forEach((s) => {
+        s.y += s.speedY;
+        s.x += Math.sin(time + s.phase) * 0.45;
+        if (s.y > H) {
+          s.y = -10;
+          s.x = Math.random() * W;
+        }
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.beginPath();
+        ctx.arc(s.x % W, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
